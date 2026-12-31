@@ -38,7 +38,7 @@ ln -s ~/workspace/dotfiles/nvim ~/.config/nvim
 **OpenCode**
 
 ```bash
-ln -s ~/workspace/dotfiles/opencode ~/.config/opencode
+ln -s ~/workspace/dotfiles/opencode_v2 ~/.config/opencode
 ```
 
 **RTK**

@@ -12,7 +12,7 @@ cp <SKILLS_DIR>/auth0/env/default.env.example ~/.config/hurl/auth0/dev.env
 chmod 600 ~/.config/hurl/auth0/dev.env
 ```
 
-Where `<SKILLS_DIR>` is the root skills directory (e.g. `~/workspace/dotfiles/opencode/skills/`).
+Where `<SKILLS_DIR>` is the root skills directory (e.g. `~/workspace/dotfiles/opencode_v2/skills/`).
 
 Repeat for each environment, naming the file accordingly (`stage.env`, `uat.env`, etc.).
 
@@ -31,7 +31,7 @@ The `client_assertion` field is optional. Uncomment and populate it only when us
 
 ```bash
 ENV_FILE=~/.config/hurl/auth0/dev.env
-SKILLS_DIR=~/workspace/dotfiles/opencode/skills/auth0
+SKILLS_DIR=~/workspace/dotfiles/opencode_v2/skills/auth0
 
 ACCESS_TOKEN=$(hurl --variables-file "$ENV_FILE" "$SKILLS_DIR/templates/get-token.hurl" | jq -r '.access_token')
 echo "Token acquired: ${ACCESS_TOKEN:0:20}..."
