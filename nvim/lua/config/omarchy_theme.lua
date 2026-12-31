@@ -50,14 +50,39 @@ local function plugin_name(spec)
   return spec.name or spec[1]:match("[^/]+$"):gsub("%.git$", "")
 end
 
-local function apply_transparency()
+local function apply_transparency_later(delay)
   if vim.fn.filereadable(transparency_file) == 1 then
     vim.defer_fn(function()
       vim.cmd.source(transparency_file)
       vim.cmd("redraw!")
-    end, 5)
+    end, delay)
   end
 end
+
+local function apply_transparency()
+  apply_transparency_later(5)
+end
+
+-- Aether re-applies the theme's backgrounds when it hot reloads, so a split
+-- that is not focused can keep a background while a focused one is
+-- transparent. Re-source the override after every colorscheme application and
+-- lazy reload so the transparent groups always win.
+local transparency_group = vim.api.nvim_create_augroup("OmarchyThemeTransparency", { clear = true })
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = transparency_group,
+  callback = function()
+    apply_transparency_later(30)
+  end,
+})
+
+vim.api.nvim_create_autocmd("User", {
+  group = transparency_group,
+  pattern = "LazyReload",
+  callback = function()
+    apply_transparency_later(80)
+  end,
+})
 
 -- Apply a colorscheme by name, never throwing: on failure keep a usable
 -- editor via the fallback and tell the user what happened.
@@ -85,7 +110,18 @@ function M.get_plugin_spec()
 
   plugin_spec.lazy = false
   plugin_spec.priority = 1000
-  plugin_spec.config = function()
+  -- lazy.nvim only runs a plugin's setup() with its opts when the spec has no
+  -- config function. This spec needs its own config to apply the colorscheme,
+  -- so pass the opts to setup() here. Without it the plugin starts on its
+  -- built-in palette and only takes the Omarchy colors on the next hot reload.
+  plugin_spec.config = function(_, opts)
+    local main = plugin_spec.main or plugin_name(plugin_spec)
+    if opts and next(opts) and main then
+      local ok, mod = pcall(require, main)
+      if ok and type(mod.setup) == "function" then
+        pcall(mod.setup, opts)
+      end
+    end
     apply_colorscheme(colorscheme or fallback_colorscheme)
   end
 

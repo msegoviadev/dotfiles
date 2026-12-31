@@ -24,8 +24,12 @@ local groups = {
 	"WhichKeyFloat",
 	"TelescopeBorder",
 	"TelescopeNormal",
+	"TelescopePromptNormal",
+	"TelescopeResultsNormal",
+	"TelescopePreviewNormal",
 	"TelescopePromptBorder",
 	"TelescopePromptTitle",
+	"TelescopePromptPrefix",
 	-- neotree
 	"NeoTreeNormal",
 	"NeoTreeNormalNC",
@@ -34,7 +38,10 @@ local groups = {
 	"NeoTreeEndOfBuffer",
 	-- nvim-tree
 	"NvimTreeNormal",
+	"NvimTreeNormalNC",
 	"NvimTreeVertSplit",
+	"NvimTreeWinSeparator",
+	"NvimTreeStatuslineNC",
 	"NvimTreeEndOfBuffer",
 	-- notify
 	"NotifyINFOBody",
