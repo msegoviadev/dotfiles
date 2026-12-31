@@ -1,0 +1,6 @@
+[Unit]
+Description=Suspend when unplugged with the lid closed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/unplug-suspend

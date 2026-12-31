@@ -1,0 +1,79 @@
+#!/usr/bin/python3 -I
+# Ask unplug-suspend to check whenever the lid closes, and once a minute as a
+# fallback. On this laptop the charger state can lag behind an unplug and
+# change later without any event, so the udev rule alone can miss it.
+# unplug-suspend reads the charger directly and only suspends when on battery
+# with the lid closed.
+
+import glob
+import os
+import select
+import struct
+import subprocess
+import sys
+
+EV_SW = 5
+SW_LID = 0
+EVENT_FORMAT = "llHHi"
+EVENT_SIZE = struct.calcsize(EVENT_FORMAT)
+POLL_SECONDS = 60
+
+
+def find_lid_device():
+    for name_path in glob.glob("/sys/class/input/event*/device/name"):
+        with open(name_path) as f:
+            if f.read().strip() == "Lid Switch":
+                return "/dev/input/" + name_path.split("/")[4]
+    return None
+
+
+def read_text(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def on_battery_with_lid_closed():
+    ac_offline = read_text("/sys/class/power_supply/ACAD/online").strip() == "0"
+    lid_closed = any(
+        "closed" in read_text(state)
+        for state in glob.glob("/proc/acpi/button/lid/*/state")
+    )
+    return ac_offline and lid_closed
+
+
+def request_check():
+    subprocess.run(
+        ["systemctl", "start", "--no-block", "unplug-suspend.service"],
+        check=False,
+    )
+
+
+def main():
+    device = find_lid_device()
+    if device is None:
+        print("No lid switch found", flush=True)
+        return 1
+
+    print(f"Watching {device}, polling every {POLL_SECONDS}s", flush=True)
+    fd = os.open(device, os.O_RDONLY)
+    while True:
+        ready, _, _ = select.select([fd], [], [], POLL_SECONDS)
+        if not ready:
+            if on_battery_with_lid_closed():
+                request_check()
+            continue
+
+        data = os.read(fd, EVENT_SIZE * 64)
+        if not data:
+            return 1
+        for offset in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE):
+            _, _, ev_type, code, value = struct.unpack_from(EVENT_FORMAT, data, offset)
+            if ev_type == EV_SW and code == SW_LID and value == 1:
+                request_check()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

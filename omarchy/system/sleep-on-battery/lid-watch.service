@@ -1,0 +1,10 @@
+[Unit]
+Description=Suspend on battery when the lid closes
+
+[Service]
+ExecStart=/usr/local/bin/lid-watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

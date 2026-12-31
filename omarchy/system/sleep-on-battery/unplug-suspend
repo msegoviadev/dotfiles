@@ -1,0 +1,33 @@
+#!/bin/bash
+# Suspend when the charger is unplugged while the lid is already closed.
+# Closing the lid while docked is ignored on purpose, so unplugging afterwards
+# never produces a lid event and the laptop would stay awake on battery.
+
+ac_online() {
+  [[ $(</sys/class/power_supply/ACAD/online) == 1 ]]
+}
+
+lid_closed() {
+  grep -q closed /proc/acpi/button/lid/*/state 2>/dev/null
+}
+
+logind_flag() {
+  busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
+    org.freedesktop.login1.Manager "$1" 2>/dev/null
+}
+
+# Give a quick replug or a brief dock power blip time to settle.
+sleep 5
+
+if ac_online; then
+  echo "Charger is back, staying awake"
+  exit 0
+fi
+
+if ! lid_closed; then
+  echo "Lid is open, staying awake"
+  exit 0
+fi
+
+echo "Unplugged with lid closed (logind Docked=$(logind_flag Docked), OnExternalPower=$(logind_flag OnExternalPower)), suspending"
+exec systemctl suspend --check-inhibitors=no

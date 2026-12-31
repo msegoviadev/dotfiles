@@ -50,3 +50,11 @@ ln -s ~/workspace/dotfiles/rtk/config.toml ~/Library/Application\ Support/rtk/co
 # Linux
 ln -s ~/workspace/dotfiles/rtk/config.toml ~/.config/rtk/config.toml
 ```
+
+**Omarchy system settings**
+
+System files under `omarchy/system/` are copied into place, not symlinked. Each folder has its own `install.sh` and README.
+
+```bash
+sudo ~/workspace/dotfiles/omarchy/system/sleep-on-battery/install.sh
+```
